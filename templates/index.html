@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberGuard — Cyberbullying Detection</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0a0a0a;
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        /* ── Animated background ── */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 20% 50%, rgba(255, 100, 0, 0.08) 0%, transparent 50%),
+                        radial-gradient(ellipse at 80% 20%, rgba(0, 255, 180, 0.08) 0%, transparent 50%),
+                        radial-gradient(ellipse at 50% 80%, rgba(255, 0, 150, 0.06) 0%, transparent 50%);
+            animation: bgShift 8s ease-in-out infinite alternate;
+            z-index: 0;
+        }
+        @keyframes bgShift {
+            0%   { transform: translate(0, 0); }
+            100% { transform: translate(2%, 2%); }
+        }
+
+        /* ── Navbar ── */
+        nav {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 40px;
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255,165,0,0.15);
+        }
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, #ff6400, #ff9a00, #00ffb4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+        }
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .nav-dot {
+            width: 8px; height: 8px;
+            background: #00ffb4;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: 0.4; transform: scale(0.8); }
+        }
+        .nav-tag {
+            background: rgba(0, 255, 180, 0.08);
+            border: 1px solid rgba(0, 255, 180, 0.25);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            color: #00ffb4;
+            letter-spacing: 0.5px;
+        }
+
+        /* ── Hero ── */
+        .hero {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 70px 20px 30px;
+        }
+        .hero-badge {
+            display: inline-block;
+            background: rgba(255, 100, 0, 0.1);
+            border: 1px solid rgba(255, 100, 0, 0.3);
+            padding: 6px 20px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            color: #ff6400;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .hero h1 {
+            font-size: 3.2rem;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 18px;
+        }
+        .hero h1 .line1 {
+            display: block;
+            color: white;
+        }
+        .hero h1 .line2 {
+            display: block;
+            background: linear-gradient(90deg, #ff6400, #ff9a00, #ffcc00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero p {
+            font-size: 1.05rem;
+            color: #666;
+            max-width: 550px;
+            margin: 0 auto;
+            line-height: 1.7;
+        }
+
+        /* ── Stats ── */
+        .stats-bar {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: center;
+            gap: 0;
+            max-width: 650px;
+            margin: 35px auto;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        .stat {
+            flex: 1;
+            text-align: center;
+            padding: 18px 10px;
+            border-right: 1px solid rgba(255,255,255,0.07);
+        }
+        .stat:last-child { border-right: none; }
+        .stat-value {
+            font-size: 1.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ff6400, #ffcc00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .stat-label {
+            font-size: 0.7rem;
+            color: #444;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        /* ── Main Card ── */
+        .main-card {
+            position: relative;
+            z-index: 1;
+            max-width: 780px;
+            margin: 0 auto 30px;
+            padding: 0 20px;
+        }
+        .card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 24px;
+            padding: 35px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 0 60px rgba(255, 100, 0, 0.05);
+        }
+
+        .input-label {
+            font-size: 0.82rem;
+            color: #555;
+            margin-bottom: 10px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        textarea {
+            width: 100%;
+            background: rgba(0,0,0,0.4);
+            border: 1.5px solid rgba(255,255,255,0.07);
+            border-radius: 14px;
+            padding: 16px;
+            color: #e0e0e0;
+            font-size: 1rem;
+            font-family: 'Segoe UI', sans-serif;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            outline: none;
+            line-height: 1.6;
+        }
+        textarea:focus {
+            border-color: rgba(255, 100, 0, 0.5);
+            box-shadow: 0 0 20px rgba(255, 100, 0, 0.08);
+        }
+        textarea::placeholder { color: #333; }
+
+        .char-count {
+            text-align: right;
+            font-size: 0.75rem;
+            color: #333;
+            margin-top: 6px;
+        }
+
+        .btn-analyze {
+            width: 100%;
+            padding: 16px;
+            margin-top: 15px;
+            background: linear-gradient(90deg, #ff6400, #ff9a00);
+            border: none;
+            border-radius: 14px;
+            color: #000;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            box-shadow: 0 4px 30px rgba(255, 100, 0, 0.3);
+        }
+        .btn-analyze:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 40px rgba(255, 100, 0, 0.5);
+        }
+        .btn-analyze:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ── Loading ── */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 25px;
+            color: #555;
+        }
+        .spinner {
+            width: 36px; height: 36px;
+            border: 3px solid rgba(255,255,255,0.05);
+            border-top-color: #ff6400;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin: 0 auto 12px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Result ── */
+        .result-card {
+            margin-top: 25px;
+            border-radius: 18px;
+            padding: 25px;
+            display: none;
+            animation: fadeUp 0.4s ease;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .result-safe {
+            background: rgba(0, 255, 180, 0.05);
+            border: 1.5px solid rgba(0, 255, 180, 0.2);
+        }
+        .result-danger {
+            background: rgba(255, 60, 0, 0.06);
+            border: 1.5px solid rgba(255, 60, 0, 0.25);
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .result-icon { font-size: 2.5rem; }
+        .result-title { font-size: 1.3rem; font-weight: 800; }
+        .result-subtitle {
+            font-size: 0.85rem;
+            color: #555;
+            margin-top: 4px;
+        }
+
+        .confidence-bar-wrap { margin: 15px 0; }
+        .confidence-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #444;
+            margin-bottom: 7px;
+        }
+        .confidence-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .confidence-fill-safe {
+            height: 100%;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #00ffb4, #00cc90);
+            transition: width 1s ease;
+        }
+        .confidence-fill-danger {
+            height: 100%;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #ff6400, #ff9a00);
+            transition: width 1s ease;
+        }
+
+        .probs-title {
+            font-size: 0.75rem;
+            color: #444;
+            margin: 20px 0 12px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+        .prob-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 9px;
+        }
+        .prob-name {
+            width: 165px;
+            font-size: 0.82rem;
+            color: #666;
+            text-transform: capitalize;
+            flex-shrink: 0;
+        }
+        .prob-bar-wrap {
+            flex: 1;
+            height: 6px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .prob-bar-fill {
+            height: 100%;
+            border-radius: 6px;
+            background: linear-gradient(90deg, #ff6400, #ffcc00);
+            transition: width 0.9s ease;
+        }
+        .prob-val {
+            width: 45px;
+            text-align: right;
+            font-size: 0.78rem;
+            color: #444;
+        }
+
+        /* ── Examples ── */
+        .examples-section {
+            position: relative;
+            z-index: 1;
+            max-width: 780px;
+            margin: 0 auto 30px;
+            padding: 0 20px;
+        }
+        .examples-title {
+            font-size: 0.72rem;
+            color: #333;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+        .examples-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .example-chip {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.82rem;
+            color: #444;
+            cursor: pointer;
+            transition: all 0.2s;
+            line-height: 1.4;
+        }
+        .example-chip:hover {
+            background: rgba(255, 100, 0, 0.08);
+            border-color: rgba(255, 100, 0, 0.3);
+            color: #ff9a00;
+        }
+
+        /* ── Categories ── */
+        .categories-section {
+            position: relative;
+            z-index: 1;
+            max-width: 780px;
+            margin: 0 auto 60px;
+            padding: 0 20px;
+        }
+        .categories-title {
+            font-size: 0.72rem;
+            color: #333;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+        .categories-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .cat-badge {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 8px;
+            padding: 7px 14px;
+            font-size: 0.8rem;
+            color: #444;
+        }
+        .cat-badge span {
+            color: #ff6400;
+            margin-right: 6px;
+        }
+
+        /* ── Footer ── */
+        footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 25px;
+            color: #2a2a2a;
+            font-size: 0.8rem;
+            border-top: 1px solid rgba(255,255,255,0.04);
+        }
+
+        @media (max-width: 600px) {
+            .hero h1 { font-size: 2.2rem; }
+            .examples-grid { grid-template-columns: 1fr; }
+            nav { padding: 15px 20px; }
+            .card { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav>
+    <div class="logo">⚡ Cyber-Bully-Guard</div>
+    <div class="nav-right">
+        <div class="nav-dot"></div>
+        <div class="nav-tag">LSTM Model Active</div>
+    </div>
+</nav>
+
+<!-- Hero -->
+<div class="hero">
+    <div class="hero-badge">🧠 Deep Learning — RNN & LSTM</div>
+    <h1>
+        <span class="line1">Detect Cyberbullying</span>
+        <span class="line2">Before It Does Harm</span>
+    </h1>
+    <p>Paste any social media text and our Bidirectional LSTM model will instantly analyze and classify it into one of 6 cyberbullying categories.</p>
+</div>
+
+<!-- Stats -->
+<div class="stats-bar">
+    <div class="stat">
+        <div class="stat-value">47,692</div>
+        <div class="stat-label">Tweets Trained</div>
+    </div>
+    <div class="stat">
+        <div class="stat-value">80.99%</div>
+        <div class="stat-label">Accuracy</div>
+    </div>
+    <div class="stat">
+        <div class="stat-value">6</div>
+        <div class="stat-label">Categories</div>
+    </div>
+    <div class="stat">
+        <div class="stat-value">BiLSTM</div>
+        <div class="stat-label">Best Model</div>
+    </div>
+</div>
+
+<!-- Main Card -->
+<div class="main-card">
+    <div class="card">
+        <label class="input-label">📝 Text to Analyze</label>
+        <textarea id="inputText"
+            placeholder="Type or paste any tweet, comment, or message here..."
+            maxlength="500"></textarea>
+        <div class="char-count"><span id="charCount">0</span> / 500</div>
+        <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">
+            🔍 Analyze Text
+        </button>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            Analyzing...
+        </div>
+
+        <!-- Result -->
+        <div class="result-card" id="resultCard">
+            <div class="result-header">
+                <div class="result-icon" id="resultIcon"></div>
+                <div>
+                    <div class="result-title" id="resultTitle"></div>
+                    <div class="result-subtitle" id="resultSubtitle"></div>
+                </div>
+            </div>
+
+            <div class="confidence-bar-wrap">
+                <div class="confidence-label">
+                    <span>Model Confidence</span>
+                    <span id="confidenceVal"></span>
+                </div>
+                <div class="confidence-bar">
+                    <div id="confidenceFill" style="width:0%"></div>
+                </div>
+            </div>
+
+            <div class="probs-title">Category Breakdown</div>
+            <div id="probsContainer"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Examples -->
+<div class="examples-section">
+    <div class="examples-title">💡 Examples</div>
+    <div class="examples-grid">
+        <div class="example-chip" onclick="setExample(this)">You are a fool!</div>
+        <div class="example-chip" onclick="setExample(this)">Feminism is very bad</div>
+        <div class="example-chip" onclick="setExample(this)"> Manners maketh man</div>
+        <div class="example-chip" onclick="setExample(this)">Some countries practice fake religion</div>
+        <div class="example-chip" onclick="setExample(this)">America is a great Nation</div>
+        <div class="example-chip" onclick="setExample(this)">Fidelia is a smart cookie</div>
+    </div>
+</div>
+
+<!-- Categories -->
+<div class="categories-section">
+    <div class="categories-title">🏷️ Detection Categories</div>
+    <div class="categories-grid">
+        <div class="cat-badge"><span>●</span>Age-based Bullying</div>
+        <div class="cat-badge"><span>●</span>Gender-based Bullying</div>
+        <div class="cat-badge"><span>●</span>Ethnicity-based Bullying</div>
+        <div class="cat-badge"><span>●</span>Religion-based Bullying</div>
+        <div class="cat-badge"><span>●</span>Other Cyberbullying</div>
+        <div class="cat-badge"><span>●</span>Not Cyberbullying</div>
+    </div>
+</div>
+
+<footer>
+    CyberGuard &nbsp;·&nbsp; Built with RNN & LSTM &nbsp;·&nbsp;
+    47,692 Tweets &nbsp;·&nbsp; LSTM Accuracy: 80.99%
+</footer>
+
+<script>
+    const ta = document.getElementById('inputText');
+    ta.addEventListener('input', () => {
+        document.getElementById('charCount').textContent = ta.value.length;
+    });
+
+    function setExample(el) {
+        ta.value = el.textContent;
+        document.getElementById('charCount').textContent = ta.value.length;
+        ta.focus();
+    }
+
+    function formatLabel(label) {
+        return label.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    async function analyze() {
+        const text = ta.value.trim();
+        if (!text) { alert('Please enter some text first!'); return; }
+
+        const btn        = document.getElementById('analyzeBtn');
+        const loading    = document.getElementById('loading');
+        const resultCard = document.getElementById('resultCard');
+
+        btn.disabled = true;
+        loading.style.display = 'block';
+        resultCard.style.display = 'none';
+
+        try {
+            const res  = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text })
+            });
+            const data = await res.json();
+
+            const icon      = document.getElementById('resultIcon');
+            const title     = document.getElementById('resultTitle');
+            const subtitle  = document.getElementById('resultSubtitle');
+            const confVal   = document.getElementById('confidenceVal');
+            const confFill  = document.getElementById('confidenceFill');
+            const probsCont = document.getElementById('probsContainer');
+
+            if (data.is_bullying) {
+                resultCard.className = 'result-card result-danger';
+                icon.textContent     = '🚨';
+                title.textContent    = 'Cyberbullying Detected';
+                title.style.color    = '#ff6400';
+                subtitle.textContent = `Type: ${formatLabel(data.prediction)}  ·  Confidence: ${data.confidence}%`;
+                confFill.className   = 'confidence-fill-danger';
+            } else {
+                resultCard.className = 'result-card result-safe';
+                icon.textContent     = '✅';
+                title.textContent    = 'No Cyberbullying Detected';
+                title.style.color    = '#00ffb4';
+                subtitle.textContent = `Safe Content  ·  Confidence: ${data.confidence}%`;
+                confFill.className   = 'confidence-fill-safe';
+            }
+
+            confVal.textContent = data.confidence + '%';
+            setTimeout(() => { confFill.style.width = data.confidence + '%'; }, 100);
+
+            probsCont.innerHTML = '';
+            for (const [cls, prob] of Object.entries(data.all_probs)) {
+                probsCont.innerHTML += `
+                    <div class="prob-row">
+                        <div class="prob-name">${formatLabel(cls)}</div>
+                        <div class="prob-bar-wrap">
+                            <div class="prob-bar-fill" style="width:0%"
+                                 data-val="${prob}"></div>
+                        </div>
+                        <div class="prob-val">${prob}%</div>
+                    </div>`;
+            }
+            setTimeout(() => {
+                document.querySelectorAll('.prob-bar-fill').forEach(b => {
+                    b.style.width = b.dataset.val + '%';
+                });
+            }, 150);
+
+            resultCard.style.display = 'block';
+
+        } catch (err) {
+            alert('Something went wrong. Make sure the server is running!');
+        } finally {
+            btn.disabled = false;
+            loading.style.display = 'none';
+        }
+    }
+
+    ta.addEventListener('keydown', e => {
+        if (e.ctrlKey && e.key === 'Enter') analyze();
+    });
+</script>
+</body>
+</html>
