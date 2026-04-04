@@ -49,7 +49,7 @@ def clean_text(text):
 # ── Predict ────────────────────────────────────────────────
 def predict(text):
     if not text or not text.strip():
-        return "⚠️ Please enter some text.", "", {}
+        return "⚠️ Please enter some text.", "", {}, 0
     
     cleaned = clean_text(text)
     sequence = tokenizer.texts_to_sequences([cleaned])
@@ -64,10 +64,8 @@ def predict(text):
     # Status message
     if pred_label == 'not_cyberbullying':
         status = f"✅ SAFE CONTENT\nClassification: Not Cyberbullying\nConfidence: {confidence:.2f}%"
-        status_emoji = "✅"
     else:
         status = f"🚨 CYBERBULLYING DETECTED\nType: {pred_label.replace('_', ' ').title()}\nConfidence: {confidence:.2f}%"
-        status_emoji = "🚨"
     
     # Category display name
     category_name = pred_label.replace('_', ' ').title()
@@ -78,7 +76,7 @@ def predict(text):
         for cls, prob in zip(le.classes_, probs)
     }
     
-    return status, category_name, all_probs, confidence, status_emoji
+    return status, category_name, all_probs, confidence
 
 # ── Streamlit UI ───────────────────────────────────────────
 st.set_page_config(
@@ -102,22 +100,6 @@ st.markdown("""
         font-size: 1.5rem;
         color: #888;
     }
-    .result-safe {
-        background-color: #1e4d2b;
-        padding: 20px;
-        border-radius: 10px;
-        border-left: 5px solid #00ff00;
-    }
-    .result-bully {
-        background-color: #4d1e1e;
-        padding: 20px;
-        border-radius: 10px;
-        border-left: 5px solid #ff0000;
-    }
-    .confidence {
-        font-size: 1.2rem;
-        font-weight: bold;
-    }
     </style>
 """, unsafe_allow_html=True)
 
@@ -137,18 +119,8 @@ col1, col2 = st.columns([3, 2])
 
 with col1:
     st.subheader("📝 Enter text to analyze")
-    input_text = st.text_area(
-        "Type or paste any social media text here:",
-        height=150,
-        placeholder="e.g. You are so stupid, nobody likes you!"
-    )
     
-    analyze_btn = st.button("🔍 Analyze Text", type="primary", use_container_width=True)
-    
-    # Examples section
-    st.markdown("---")
-    st.markdown("### 💡 Quick Examples")
-    
+    # Examples list
     examples = [
         "You are so stupid, nobody likes you!",
         "Happy birthday! Hope you have an amazing day!",
@@ -158,31 +130,43 @@ with col1:
         "I love this sunny weather today, feeling great!"
     ]
     
-    # Create example buttons in rows
-    for i in range(0, len(examples), 2):
-        cols = st.columns(2)
+    # Create a row of example buttons above the text area
+    st.markdown("**💡 Quick Examples - Click to try:**")
+    
+    # Display examples as buttons in a grid
+    for i in range(0, len(examples), 3):
+        cols = st.columns(3)
         for j, col in enumerate(cols):
-            if i + j < len(examples):
-                if col.button(examples[i + j][:30] + "...", key=f"example_{i+j}", use_container_width=True):
-                    input_text = examples[i + j]
+            idx = i + j
+            if idx < len(examples):
+                if col.button(examples[idx][:40], key=f"example_{idx}"):
+                    # Store the selected example in session state
+                    st.session_state.selected_example = examples[idx]
                     st.rerun()
+    
+    # Text area - use session state for default value
+    default_text = st.session_state.get('selected_example', '')
+    input_text = st.text_area(
+        "Type or paste any social media text here:",
+        value=default_text,
+        height=150,
+        placeholder="e.g. You are so stupid, nobody likes you!"
+    )
+    
+    analyze_btn = st.button("🔍 Analyze Text", type="primary", use_container_width=True)
 
 with col2:
     st.subheader("🎯 Analysis Result")
     
     if analyze_btn and input_text:
         with st.spinner("Analyzing text..."):
-            status, category, probabilities, confidence, emoji = predict(input_text)
+            status, category, probabilities, confidence = predict(input_text)
         
         # Display result based on classification
         if "CYBERBULLYING" in status:
-            st.markdown(f'<div class="result-bully">', unsafe_allow_html=True)
             st.error(status)
-            st.markdown(f'</div>', unsafe_allow_html=True)
         else:
-            st.markdown(f'<div class="result-safe">', unsafe_allow_html=True)
             st.success(status)
-            st.markdown(f'</div>', unsafe_allow_html=True)
         
         # Display category
         st.subheader("🏷️ Category")
